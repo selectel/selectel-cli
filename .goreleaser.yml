@@ -1,0 +1,82 @@
+# GoReleaser configuration: https://goreleaser.com/customization/
+#
+# Branding defaults are injected at link time from the environment:
+#   DEFAULT_AUTH_URL     identity (Keystone v3) endpoint used when none is configured
+#   DEFAULT_AUTH_REGION  pool of that endpoint
+#   CLIENT_NAME          client name sent in the User-Agent header (default selectel-cli)
+# In GitHub Actions they come from repository variables of the same name.
+version: 2
+
+project_name: selectel-cli
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: selectel
+    main: ./cmd/selectel
+    binary: selectel
+    env:
+      - CGO_ENABLED=0
+    mod_timestamp: '{{ .CommitTimestamp }}'
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/selectel/selectel-cli/internal/build.Version={{ .Version }}
+      - -X github.com/selectel/selectel-cli/internal/build.Commit={{ .ShortCommit }}
+      - -X github.com/selectel/selectel-cli/internal/build.Date={{ .CommitDate }}
+      - -X github.com/selectel/selectel-cli/internal/build.DefaultAuthURL={{ index .Env "DEFAULT_AUTH_URL" }}
+      - -X github.com/selectel/selectel-cli/internal/build.DefaultAuthRegion={{ index .Env "DEFAULT_AUTH_REGION" }}
+      - -X github.com/selectel/selectel-cli/internal/build.ClientName={{ index .Env "CLIENT_NAME" }}
+    goos:
+      - linux
+      - darwin
+      - windows
+      - freebsd
+    goarch:
+      - amd64
+      - arm64
+      - '386'
+      - arm
+    goarm:
+      - '7'
+    ignore:
+      - goos: darwin
+        goarch: '386'
+      - goos: darwin
+        goarch: arm
+      - goos: windows
+        goarch: arm
+
+archives:
+  - formats: [tar.gz]
+    name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE*
+      - README.md
+
+checksum:
+  name_template: '{{ .ProjectName }}_{{ .Version }}_SHA256SUMS'
+  algorithm: sha256
+
+snapshot:
+  version_template: '{{ incpatch .Version }}-next'
+
+changelog:
+  use: github
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+      - '^chore:'
+
+release:
+  # Review and publish the draft on the GitHub Releases page.
+  draft: true
+  prerelease: auto
