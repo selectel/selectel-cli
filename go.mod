@@ -1,6 +1,6 @@
 module github.com/selectel/selectel-cli
 
-go 1.26.0
+go 1.26.12
 
 require (
 	github.com/selectel/go-selvpcclient/v5 v5.0.0

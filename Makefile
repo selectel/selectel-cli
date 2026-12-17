@@ -1,6 +1,7 @@
 PKG := github.com/selectel/selectel-cli/internal/build
 
-VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+# Same format as release builds: no leading "v" (v0.1.0 -> 0.1.0).
+VERSION ?= $(patsubst v%,%,$(shell git describe --tags --always --dirty 2>/dev/null || echo dev))
 COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 
@@ -39,13 +40,21 @@ golangci-lint:
 go-fix:
 	go fix ./...
 
+# GoReleaser is installed into ./bin and run as a separate process: under
+# `go run` it would inherit the Go toolchain it was compiled with and build
+# the CLI with that instead of the version required by go.mod.
+GORELEASER = bin/goreleaser
+
+$(GORELEASER):
+	GOBIN=$(CURDIR)/bin go install github.com/goreleaser/goreleaser/v2@latest
+
 # Validate the GoReleaser configuration.
-release-check:
-	go run github.com/goreleaser/goreleaser/v2@latest check
+release-check: $(GORELEASER)
+	$(GORELEASER) check
 
 # Build all release artifacts locally into ./dist without publishing.
-release-snapshot:
-	go run github.com/goreleaser/goreleaser/v2@latest release --snapshot --clean
+release-snapshot: $(GORELEASER)
+	$(GORELEASER) release --snapshot --clean
 
 pin-sha-tags:
 	docker run --rm \

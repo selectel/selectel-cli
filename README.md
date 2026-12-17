@@ -11,13 +11,101 @@ Managed Kubernetes Go SDK v2 (`mks-go/v2`).
 
 ## Installation
 
-Download an archive for your platform from the Releases page, verify it
-against the `SHA256SUMS` file and put the
-`selectel` binary on your `PATH`.
+### 1. Download
+
+Download two files for your platform from the Releases page:
+
+* the archive `selectel-cli_<version>_<os>_<arch>.tar.gz` (`.zip` on Windows),
+  for example `selectel-cli_0.1.0_darwin_arm64.tar.gz` (macOS on Apple silicon) or
+  `selectel-cli_0.1.0_linux_amd64.tar.gz`;
+* the checksum file `selectel-cli_<version>_SHA256SUMS`.
+
+`uname -sm` prints your OS and architecture: `arm64`/`aarch64` means `arm64`,
+`x86_64` means `amd64`.
+
+### 2. Verify the checksum
+
+```bash
+VERSION=0.1.0 OS=darwin ARCH=arm64     # adjust to the downloaded files
+ARCHIVE=selectel-cli_${VERSION}_${OS}_${ARCH}.tar.gz
+
+grep " ${ARCHIVE}\$" selectel-cli_${VERSION}_SHA256SUMS | shasum -a 256 -c -
+# selectel-cli_0.1.0_darwin_arm64.tar.gz: OK
+```
+
+On Linux `sha256sum -c -` works the same way as `shasum -a 256 -c -`.
+
+### 3. Install the binary
+
+System-wide (needs `sudo`):
+
+```bash
+tar -xzf "$ARCHIVE" selectel
+sudo install -m 0755 selectel /usr/local/bin/selectel
+```
+
+Or for the current user only, without `sudo`:
+
+```bash
+mkdir -p ~/.local/bin
+tar -xzf "$ARCHIVE" selectel
+install -m 0755 selectel ~/.local/bin/selectel
+# add to ~/.zshrc if ~/.local/bin is not on PATH yet:
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+macOS marks files downloaded with a browser as quarantined, and the binary is
+not notarized, so the first start may be blocked. Remove the mark once:
+
+```bash
+xattr -d com.apple.quarantine /usr/local/bin/selectel    # or ~/.local/bin/selectel
+```
+
+On Windows, unpack the `.zip` and put `selectel.exe` into a directory listed in `PATH`.
+
+Check the installation:
+
+```bash
+selectel version
+```
+
+### 4. Zsh completion
+
+`selectel completion zsh` prints the completion script: products, commands,
+subcommands and flags are completed.
+
+Install it into a directory on `fpath` once:
+
+```bash
+mkdir -p ~/.zsh/completions
+selectel completion zsh > ~/.zsh/completions/_selectel
+```
+
+and make sure `~/.zshrc` adds that directory **before** `compinit` runs:
+
+```zsh
+fpath=(~/.zsh/completions $fpath)
+autoload -Uz compinit && compinit
+```
+
+Open a new shell (or run `exec zsh`) and try `selectel mks <Tab>`.
+
+Alternatives:
+
+* **Homebrew zsh on macOS** — its directory is already on `fpath`:
+  `selectel completion zsh > "$(brew --prefix)/share/zsh/site-functions/_selectel"`.
+* **Oh My Zsh** — it runs `compinit` itself; use its completions directory:
+  `mkdir -p ~/.oh-my-zsh/completions && selectel completion zsh > ~/.oh-my-zsh/completions/_selectel`.
+* **Current session only**: `source <(selectel completion zsh)`.
+
+Regenerate the file after upgrading the CLI. If completion does not pick up
+changes, clear the cache: `rm -f ~/.zcompdump* && exec zsh`.
+
+Bash, fish and PowerShell are supported as well: see `selectel completion <shell> --help`.
 
 ## Building from source
 
-Requires Go 1.26 or newer (see `go.mod`).
+Requires Go 1.26.12 or newer (see `go.mod`; with the default `GOTOOLCHAIN=auto` an older Go downloads it automatically).
 
 ```bash
 make build                 # ./bin/selectel
@@ -52,8 +140,8 @@ Every API request, including the initial token request, identifies the client
 and the SDK that sent it:
 
 ```
-selectel-cli/0.1.0 (darwin; arm64; go1.26.0) mks-go/v2/2.1.1
-selectel-cli/0.1.0 (darwin; arm64; go1.26.0) go-selvpcclient/v5.0.0 gophercloud/v1.14.1
+selectel-cli/0.1.0 (darwin; arm64; go1.26.12) mks-go/v2/2.1.1
+selectel-cli/0.1.0 (darwin; arm64; go1.26.12) go-selvpcclient/v5.0.0 gophercloud/v1.14.1
 ```
 
 The first token is `CLIENT_NAME/<version>` plus the platform; each SDK appends
@@ -113,7 +201,8 @@ selectel auth token        # print an X-Auth-Token for direct API calls
 
 ```bash
 # Clusters
-selectel mks cluster list                         # no --region: all regions
+selectel mks cluster list                         # all regions unless a region is configured
+selectel mks cluster list --all-regions           # all regions even if one is configured
 selectel mks kube-version list --region uz-1
 selectel mks cluster create --region uz-1 --name dev --wait
 selectel mks cluster get      --region uz-1 $CLUSTER
@@ -140,7 +229,9 @@ selectel mks task list      -c $CLUSTER --region uz-1
 * `-o json|yaml` prints the full API object with its original field names, handy for `jq`.
 * Progress messages go to stderr, results go to stdout.
 * Destructive commands ask for confirmation; in a non-interactive session they fail without `--yes`.
-* `--wait` tracks the tasks created by the operation until they finish.
+* `--wait` blocks until the operation completes: `cluster create`/`upgrade` wait for the
+  cluster to become ACTIVE, deletions wait until the resource is gone, other commands
+  track the tasks the operation created. `cluster wait` does the same on demand.
 
 ## Architecture
 
@@ -221,13 +312,14 @@ git push origin v0.1.0
 
 then review and publish the draft on the Releases page.
 
-Required repository settings:
+Repository variables (Settings → Secrets and variables → Actions → **Variables**;
+all optional, no secrets are needed):
 
 | Kind     | Name                  | Purpose                                     |
 |----------|-----------------------|---------------------------------------------|
-| variable | `DEFAULT_AUTH_URL`    | branding default baked into release builds  |
+| variable | `DEFAULT_AUTH_URL`    | branding default baked into release builds; without it users configure the endpoint themselves |
 | variable | `DEFAULT_AUTH_REGION` | branding default baked into release builds  |
-| variable | `CLIENT_NAME`         | client name in the User-Agent header (optional) |
+| variable | `CLIENT_NAME`         | client name in the User-Agent header (default `selectel-cli`) |
 
 Release targets: linux, darwin, windows and freebsd on amd64, arm64, 386 and
 armv7 (where supported). Archives are `tar.gz` (`zip` on Windows).

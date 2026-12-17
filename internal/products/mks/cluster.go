@@ -435,6 +435,8 @@ func newClusterKubeconfigCommand(f *cmdutil.Factory) *cobra.Command {
 
 				return err
 			}
+			// Directories need the x bit; 0700 is owner-only.
+			// nosemgrep: go.lang.correctness.permissions.file_permission.incorrect-default-permission
 			if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 				return err
 			}

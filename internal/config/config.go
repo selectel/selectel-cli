@@ -185,6 +185,8 @@ func readYAML(path string, into any) error {
 }
 
 func writeYAML(path string, v any, mode os.FileMode) error {
+	// Directories need the x bit; 0700 is owner-only.
+	// nosemgrep: go.lang.correctness.permissions.file_permission.incorrect-default-permission
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return fmt.Errorf("create %s: %w", filepath.Dir(path), err)
 	}

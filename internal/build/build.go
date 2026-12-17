@@ -4,12 +4,13 @@
 // sets its defaults when it is linked, for example:
 //
 //	go build -ldflags "\
-//	  -X github.com/selectel/selectel-cli/internal/build.Version=v1.2.3 \
+//	  -X github.com/selectel/selectel-cli/internal/build.Version=1.2.3 \
 //	  -X github.com/selectel/selectel-cli/internal/build.DefaultAuthURL=https://identity.example.com/v3/ \
-//	  -X github.com/selectel/selectel-cli/internal/build.DefaultAuthRegion=region-1" ./cmd/selectel
+//	  -X github.com/selectel/selectel-cli/internal/build.DefaultAuthRegion=region-1 \
+//	  -X github.com/selectel/selectel-cli/internal/build.ClientName=my-cli" ./cmd/selectel
 //
 // The Makefile and the GoReleaser configuration pass them from the
-// DEFAULT_AUTH_URL and DEFAULT_AUTH_REGION environment variables.
+// DEFAULT_AUTH_URL, DEFAULT_AUTH_REGION and CLIENT_NAME environment variables.
 package build
 
 import (

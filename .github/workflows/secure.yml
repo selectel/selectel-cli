@@ -18,12 +18,13 @@ jobs:
     container:
       image: semgrep/semgrep
     permissions:
+      actions: read
       contents: read
       security-events: write
     steps:
       # NOTE: to update the version, use `make pin-sha-tags`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: semgrep scan --sarif --output=semgrep.sarif --error --severity=WARNING --severity=ERROR
+      - run: semgrep scan --sarif-output=semgrep.sarif --error --severity=WARNING --severity=ERROR
         env:
           SEMGREP_RULES: >-
             p/command-injection
@@ -47,6 +48,8 @@ jobs:
         with:
           sarif_file: semgrep.sarif
         if: always()
+        # Requires code scanning (GitHub Code Security) on private repositories.
+        continue-on-error: true
 
   # CLI Reference:
   # https://github.com/aquasecurity/trivy/blob/main/docs/docs/references/configuration/cli/trivy_filesystem.md
@@ -56,23 +59,32 @@ jobs:
     container:
       image: aquasec/trivy:0.72.0
     permissions:
+      actions: read
       contents: read
       security-events: write
     steps:
       # NOTE: to update the version, use `make pin-sha-tags`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Readable report in the log; fails the job on findings.
       - run: trivy fs .
+        env:
+          TRIVY_SEVERITY: MEDIUM,HIGH
+          TRIVY_EXIT_CODE: 1
+          TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db
+      # The same scan as SARIF for code scanning; reuses the downloaded DB.
+      - run: trivy fs . --skip-db-update
+        if: always()
         env:
           TRIVY_FORMAT: sarif
           TRIVY_OUTPUT: trivy.sarif
           TRIVY_SEVERITY: MEDIUM,HIGH
-          TRIVY_EXIT_CODE: 1
-          TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db
       # NOTE: to update the version, use `make pin-sha-tags`.
       - uses: github/codeql-action/upload-sarif@1c5b675653bb5c22dbe9b12b556ec555138e09fd # v4.38.1
         with:
           sarif_file: trivy.sarif
         if: always()
+        # Requires code scanning (GitHub Code Security) on private repositories.
+        continue-on-error: true
 
   # Samples GitHub Actions:
   # https://github.com/golang/govulncheck-action
