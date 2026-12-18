@@ -12,9 +12,14 @@ project_name: selectel-cli
 before:
   hooks:
     - go mod tidy
+    # Shell completion files shipped in the archives and installed by the cask.
+    - ./scripts/completions.sh
 
+# macOS has its own build and archive so that the Homebrew cask (macOS only)
+# can select them by ID; the anchors keep the settings identical.
 builds:
-  - id: selectel
+  - &build
+    id: selectel
     main: ./cmd/selectel
     binary: selectel
     env:
@@ -32,7 +37,6 @@ builds:
       - -X github.com/selectel/selectel-cli/internal/build.ClientName={{ index .Env "CLIENT_NAME" }}
     goos:
       - linux
-      - darwin
       - windows
       - freebsd
     goarch:
@@ -43,15 +47,22 @@ builds:
     goarm:
       - '7'
     ignore:
-      - goos: darwin
-        goarch: '386'
-      - goos: darwin
-        goarch: arm
       - goos: windows
         goarch: arm
+  - <<: *build
+    id: selectel-darwin
+    goos:
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    ignore: []
 
 archives:
-  - formats: [tar.gz]
+  - &archive
+    id: selectel
+    ids: [selectel]
+    formats: [tar.gz]
     name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
     format_overrides:
       - goos: windows
@@ -60,6 +71,10 @@ archives:
       - LICENSE*
       - README.md
       - docs/*.md
+      - completions/*
+  - <<: *archive
+    id: selectel-darwin
+    ids: [selectel-darwin]
 
 checksum:
   name_template: '{{ .ProjectName }}_{{ .Version }}_SHA256SUMS'
@@ -91,6 +106,36 @@ changelog:
       - '^chore:'
 
 release:
-  # Review and publish the draft on the GitHub Releases page.
-  draft: true
+  draft: false
   prerelease: auto
+
+# Homebrew cask for macOS, published to the tap repository.
+# HOMEBREW_TAP_GITHUB_TOKEN needs write access to that repository.
+homebrew_casks:
+  - name: selectel-cli
+    ids: [selectel-darwin]
+    binaries:
+      - selectel
+    completions:
+      bash: completions/selectel.bash
+      zsh: completions/_selectel
+      fish: completions/selectel.fish
+    description: Command-line interface for cloud provider products
+    homepage: https://github.com/selectel/selectel-cli
+    directory: Casks
+    # Pre-releases (v1.2.0-rc1) are not published to the tap.
+    skip_upload: auto
+    repository:
+      owner: selectel
+      name: homebrew-tap
+      token: '{{ index .Env "HOMEBREW_TAP_GITHUB_TOKEN" }}'
+    commit_author:
+      name: goreleaserbot
+      email: bot@goreleaser.com
+    commit_msg_template: "Cask {{ .ProjectName }} {{ .Tag }}"
+    caveats: |
+      The binary is not notarized, so macOS blocks its first start.
+      Allow it once (repeat after every upgrade):
+        xattr -d com.apple.quarantine "$(brew --prefix)/bin/selectel"
+      or run selectel, then choose "Open Anyway" in
+      System Settings > Privacy & Security.
