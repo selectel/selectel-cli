@@ -59,10 +59,24 @@ archives:
     files:
       - LICENSE*
       - README.md
+      - docs/*.md
 
 checksum:
   name_template: '{{ .ProjectName }}_{{ .Version }}_SHA256SUMS'
   algorithm: sha256
+
+# Detached signature of the checksum file: <checksum file>.sig.
+# GPG_FINGERPRINT is exported by the key import step of the release workflow.
+signs:
+  - artifacts: checksum
+    args:
+      - "--batch"
+      - "--local-user"
+      - "{{ .Env.GPG_FINGERPRINT }}"
+      - "--output"
+      - "${signature}"
+      - "--detach-sign"
+      - "${artifact}"
 
 snapshot:
   version_template: '{{ incpatch .Version }}-next'

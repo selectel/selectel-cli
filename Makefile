@@ -54,7 +54,7 @@ release-check: $(GORELEASER)
 
 # Build all release artifacts locally into ./dist without publishing.
 release-snapshot: $(GORELEASER)
-	$(GORELEASER) release --snapshot --clean
+	$(GORELEASER) release --snapshot --clean --skip=sign
 
 pin-sha-tags:
 	docker run --rm \

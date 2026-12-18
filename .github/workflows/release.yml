@@ -37,6 +37,14 @@ jobs:
             echo "::warning::DEFAULT_AUTH_URL or DEFAULT_AUTH_REGION repository variable is not set; users will have to configure the identity endpoint themselves."
           fi
 
+      - name: Import GPG key
+        id: import_gpg
+        # NOTE: to update the version, use `make pin-sha-tags`.
+        uses: crazy-max/ghaction-import-gpg@a5df6135843fedd691afbe38f541d68ee155b7fb # v7.1.0
+        with:
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.GPG_PASSPHRASE }}
+
       - name: Run GoReleaser
         # NOTE: to update the version, use `make pin-sha-tags`.
         uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
@@ -45,6 +53,7 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
           DEFAULT_AUTH_URL: ${{ vars.DEFAULT_AUTH_URL }}
           DEFAULT_AUTH_REGION: ${{ vars.DEFAULT_AUTH_REGION }}
           CLIENT_NAME: ${{ vars.CLIENT_NAME }}
