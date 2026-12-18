@@ -54,7 +54,6 @@ The registry is not regional: --region is not needed.`,
 		newImageCommand(f),
 		newGCCommand(f),
 		newTokenCommand(f),
-		newDockerLoginCommand(f),
 	)
 
 	return cmd

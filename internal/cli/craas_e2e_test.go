@@ -5,9 +5,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
-	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -255,39 +252,5 @@ func TestCRaaSUserAgent(t *testing.T) {
 	ua := fc.userAgents["GET /cr/api/v1/registries/r1"]
 	if !strings.HasPrefix(ua, "selectel-cli/test (") || !strings.Contains(ua, "craas-go/") {
 		t.Errorf("unexpected User-Agent %q", ua)
-	}
-}
-
-func TestCRaaSDockerLogin(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("uses a shell script as docker")
-	}
-	fc := newFakeCloud(t)
-	dir := t.TempDir()
-	record := filepath.Join(dir, "record")
-	docker := filepath.Join(dir, "docker")
-	script := "#!/bin/sh\necho \"$@\" > " + record + "\ncat >> " + record + "\necho Login Succeeded\n"
-	if err := os.WriteFile(docker, []byte(script), 0o700); err != nil { //nolint:gosec // G306: must be executable.
-		t.Fatal(err)
-	}
-
-	out, stderr, err := run(t, fc, "craas", "docker-login", "--docker", docker, "--name", "ci")
-	if err != nil {
-		t.Fatalf("%v\n%s", err, stderr)
-	}
-	if strings.Contains(out+stderr, "secret-value") {
-		t.Error("the token value was printed")
-	}
-	got, err := os.ReadFile(record)
-	if err != nil {
-		t.Fatal(err)
-	}
-	host := strings.TrimPrefix(fc.srv.URL, "http://")
-	want := "login " + host + " --username token --password-stdin\nsecret-value"
-	if string(got) != want {
-		t.Errorf("docker got %q, want %q", got, want)
-	}
-	if !strings.Contains(fc.tokenBody, `"isSet":true`) {
-		t.Errorf("docker-login token must expire by default: %s", fc.tokenBody)
 	}
 }

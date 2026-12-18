@@ -41,17 +41,16 @@ selectel craas gc start -r $REGISTRY [--delete-untagged --yes] --wait
 ## Docker access
 
 Docker authenticates with registry tokens, not with the cloud credentials.
-`docker-login` creates a token and passes it to `docker login` without
-printing it:
+The docker user name for any token is `token`; the value is shown only when
+the token is created or regenerated:
 
 ```bash
-selectel craas docker-login                              # push and pull, all registries, 24h
-selectel craas docker-login --read-only --expires-in 12h
-selectel craas docker-login --registry $REGISTRY --docker podman
+selectel craas token create --name laptop --expires-in 24h -o json | jq -r .token \
+  | docker login <registry-host> --username token --password-stdin
 docker push <registry-host>/my-registry/app:1.0
 ```
 
-Long-lived tokens, e.g. for CI or Kubernetes image pull secrets:
+Tokens for CI or Kubernetes image pull secrets:
 
 ```bash
 selectel craas token create --name ci --expires-in 720h      # value shown once
@@ -62,8 +61,6 @@ selectel craas token regenerate $TOKEN --yes                 # new value
 selectel craas token revoke     $TOKEN --yes
 selectel craas token delete     $TOKEN --yes
 ```
-
-The docker user name for any token is `token`.
 
 ## Endpoint
 
