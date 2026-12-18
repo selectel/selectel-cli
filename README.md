@@ -18,9 +18,17 @@ Supported products: **Managed Kubernetes** (`selectel mks`).
 
 ## Quick start
 
-Download an archive from the [Releases](https://github.com/selectel/selectel-cli/releases)
-page and put the `selectel` binary on your `PATH`
-(details: [installation guide](docs/installation.md)). Then:
+macOS:
+
+```bash
+brew install --cask selectel/tap/selectel-cli
+```
+
+Other platforms: download an archive from the
+[Releases](https://github.com/selectel/selectel-cli/releases) page and put the
+`selectel` binary on your `PATH`. See the [installation guide](docs/installation.md).
+
+Then:
 
 ```bash
 selectel configure                 # credentials and defaults
@@ -30,7 +38,7 @@ selectel mks cluster list
 
 ## Documentation
 
-* [Installation](docs/installation.md): binaries, checksums, shell completion
+* [Installation](docs/installation.md): Homebrew, binaries, checksums, shell completion
 * [Configuration](docs/configuration.md): authentication, profiles, environment variables
 * [Managed Kubernetes](docs/mks.md): clusters, node groups, nodes
 * [Contributing](CONTRIBUTING.md): building, architecture, adding a product

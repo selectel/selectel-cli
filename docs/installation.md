@@ -1,5 +1,23 @@
 # Installation
 
+## Homebrew (macOS)
+
+```bash
+brew install --cask selectel/tap/selectel-cli
+```
+
+Shell completion for zsh, bash and fish is installed with the cask.
+
+The binary is not notarized, so macOS blocks its first start. Allow it once,
+and again after every `brew upgrade`:
+
+```bash
+xattr -d com.apple.quarantine "$(brew --prefix)/bin/selectel"
+```
+
+or run `selectel`, then choose **Open Anyway** in System Settings →
+Privacy & Security and run it again.
+
 ## Download
 
 Download two files for your platform from the
@@ -66,6 +84,9 @@ selectel version
 ```
 
 ## Shell completion
+
+Archives contain ready-made completion files in `completions/`.
+Alternatively, generate them with `selectel completion <shell>`.
 
 ### Zsh
 

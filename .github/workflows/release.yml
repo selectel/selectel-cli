@@ -53,6 +53,8 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Write access to the Homebrew tap repository.
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
           DEFAULT_AUTH_URL: ${{ vars.DEFAULT_AUTH_URL }}
           DEFAULT_AUTH_REGION: ${{ vars.DEFAULT_AUTH_REGION }}
