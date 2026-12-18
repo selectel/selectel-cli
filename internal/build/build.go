@@ -7,10 +7,12 @@
 //	  -X github.com/selectel/selectel-cli/internal/build.Version=1.2.3 \
 //	  -X github.com/selectel/selectel-cli/internal/build.DefaultAuthURL=https://identity.example.com/v3/ \
 //	  -X github.com/selectel/selectel-cli/internal/build.DefaultAuthRegion=region-1 \
+//	  -X github.com/selectel/selectel-cli/internal/build.CRaaSAPIURL=https://cr.example.com/api \
 //	  -X github.com/selectel/selectel-cli/internal/build.ClientName=my-cli" ./cmd/selectel
 //
 // The Makefile and the GoReleaser configuration pass them from the
-// DEFAULT_AUTH_URL, DEFAULT_AUTH_REGION and CLIENT_NAME environment variables.
+// DEFAULT_AUTH_URL, DEFAULT_AUTH_REGION, CRAAS_API_URL and CLIENT_NAME
+// environment variables.
 package build
 
 import (
@@ -36,6 +38,11 @@ var (
 	DefaultAuthRegion = ""
 )
 
+// CRaaSAPIURL is the root of the container registry API without the version,
+// e.g. https://cr.example.com/api; /v1 and /v2 are appended to it. When empty,
+// the endpoints are looked up in the service catalog of the project token.
+var CRaaSAPIURL = ""
+
 // ClientName is the product token that identifies the CLI in the
 // User-Agent header of every API request. Empty means "selectel-cli".
 var ClientName = ""
@@ -44,6 +51,7 @@ var ClientName = ""
 // `version`.
 var sdkModules = []string{
 	"github.com/selectel/mks-go/v2",
+	"github.com/selectel/craas-go",
 	"github.com/selectel/go-selvpcclient/v5",
 }
 

@@ -59,10 +59,12 @@ GoReleaser read them from the environment:
 |-----------------------|---------------------------------------------------------------|
 | `DEFAULT_AUTH_URL`    | Identity (Keystone v3) endpoint used when none is configured  |
 | `DEFAULT_AUTH_REGION` | Pool of that identity endpoint                                |
+| `CRAAS_API_URL`       | Container registry API root without the version, e.g. `https://cr.example.com/api`; empty means "look it up in the service catalog" |
 | `CLIENT_NAME`         | Client name in the User-Agent header (default `selectel-cli`) |
 
 ```bash
-make build DEFAULT_AUTH_URL=https://identity.example.com/v3/ DEFAULT_AUTH_REGION=region-1 CLIENT_NAME=my-cli
+make build DEFAULT_AUTH_URL=https://identity.example.com/v3/ DEFAULT_AUTH_REGION=region-1 \
+  CRAAS_API_URL=https://cr.example.com/api CLIENT_NAME=my-cli
 ```
 
 For release builds, set the same names as repository **variables**

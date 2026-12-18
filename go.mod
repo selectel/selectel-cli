@@ -3,6 +3,7 @@ module github.com/selectel/selectel-cli
 go 1.26.12
 
 require (
+	github.com/selectel/craas-go v0.4.2
 	github.com/selectel/go-selvpcclient/v5 v5.0.0
 	github.com/selectel/mks-go/v2 v2.1.1
 	github.com/spf13/cobra v1.10.2

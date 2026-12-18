@@ -5,6 +5,8 @@
 package all
 
 import (
+	// Registers the container registry product.
+	_ "github.com/selectel/selectel-cli/internal/products/craas"
 	// Registers the managed Kubernetes product.
 	_ "github.com/selectel/selectel-cli/internal/products/mks"
 )

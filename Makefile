@@ -8,6 +8,7 @@ DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 # Branding defaults baked into the binary. Empty means "must be configured".
 DEFAULT_AUTH_URL ?=
 DEFAULT_AUTH_REGION ?=
+CRAAS_API_URL ?=
 CLIENT_NAME ?=
 
 GOLANGCI_VERSION = v2.12.2
@@ -18,6 +19,7 @@ LDFLAGS := -s -w \
 	-X $(PKG).Date=$(DATE) \
 	-X '$(PKG).DefaultAuthURL=$(DEFAULT_AUTH_URL)' \
 	-X '$(PKG).DefaultAuthRegion=$(DEFAULT_AUTH_REGION)' \
+	-X '$(PKG).CRaaSAPIURL=$(CRAAS_API_URL)' \
 	-X '$(PKG).ClientName=$(CLIENT_NAME)'
 
 default: build

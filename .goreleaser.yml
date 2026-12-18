@@ -3,6 +3,7 @@
 # Branding defaults are injected at link time from the environment:
 #   DEFAULT_AUTH_URL     identity (Keystone v3) endpoint used when none is configured
 #   DEFAULT_AUTH_REGION  pool of that endpoint
+#   CRAAS_API_URL        container registry API root (default: from the service catalog)
 #   CLIENT_NAME          client name sent in the User-Agent header (default selectel-cli)
 # In GitHub Actions they come from repository variables of the same name.
 version: 2
@@ -34,6 +35,7 @@ builds:
       - -X github.com/selectel/selectel-cli/internal/build.Date={{ .CommitDate }}
       - -X github.com/selectel/selectel-cli/internal/build.DefaultAuthURL={{ index .Env "DEFAULT_AUTH_URL" }}
       - -X github.com/selectel/selectel-cli/internal/build.DefaultAuthRegion={{ index .Env "DEFAULT_AUTH_REGION" }}
+      - -X github.com/selectel/selectel-cli/internal/build.CRaaSAPIURL={{ index .Env "CRAAS_API_URL" }}
       - -X github.com/selectel/selectel-cli/internal/build.ClientName={{ index .Env "CLIENT_NAME" }}
     goos:
       - linux
