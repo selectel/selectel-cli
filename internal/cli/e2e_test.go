@@ -23,6 +23,8 @@ type fakeCloud struct {
 
 	mu         sync.Mutex
 	authBodies []string
+	registries map[string]string // registry id -> status
+	tokenBody  string
 	userAgents map[string]string // "METHOD path" -> User-Agent
 	nodegroups []string
 	tasks      []string
@@ -66,7 +68,9 @@ func (fc *fakeCloud) handle(w http.ResponseWriter, r *http.Request) {
 			{"type":"identity","endpoints":[{"interface":"public","region":"uz-1","region_id":"uz-1","url":"%[1]s/identity/v3/"}]},
 			{"type":"managed-kubernetes-v2","endpoints":[
 				{"interface":"public","region":"uz-1","region_id":"uz-1","url":"%[1]s/uz-1/v2"},
-				{"interface":"public","region":"uz-2","region_id":"uz-2","url":"%[1]s/uz-2/v2"}]}]}}`, u)
+				{"interface":"public","region":"uz-2","region_id":"uz-2","url":"%[1]s/uz-2/v2"}]},
+			{"type":"container-registry","endpoints":[{"interface":"public","region":"ru-1","region_id":"ru-1","url":"%[1]s/cr/api/v1"}]},
+			{"type":"container-registry-v2","endpoints":[{"interface":"public","region":"ru-1","region_id":"ru-1","url":"%[1]s/cr/api/v2"}]}]}}`, u)
 
 		return
 	}
@@ -77,6 +81,10 @@ func (fc *fakeCloud) handle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
+
+	if fc.handleCRaaS(w, r) {
+		return
+	}
 
 	switch {
 	case r.Method == http.MethodGet && path == "/uz-1/v2/clusters":

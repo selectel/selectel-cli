@@ -146,6 +146,54 @@ func (s *Session) ServiceEndpoint(ctx context.Context, serviceType, region strin
 	return &Endpoint{URL: ep.URL, Region: region, Token: c.GetXAuthToken()}, nil
 }
 
+// GlobalServiceEndpoint resolves the public endpoint of a service that is not
+// regional: the catalog has one URL for it, whatever region it is listed in.
+// If the catalog has several URLs, the one of the session region is used.
+func (s *Session) GlobalServiceEndpoint(ctx context.Context, serviceType string) (*Endpoint, error) {
+	c, err := s.ProjectClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	eps, err := c.Catalog.GetEndpoints(serviceType)
+	if err != nil {
+		return nil, err
+	}
+
+	urls := map[string]string{} // URL -> region
+	for _, ep := range eps {
+		urls[ep.URL] = ep.RegionID
+	}
+	if len(urls) == 1 {
+		for url, region := range urls {
+			return &Endpoint{URL: url, Region: region, Token: c.GetXAuthToken()}, nil
+		}
+	}
+	for _, ep := range eps {
+		if s.Region() != "" && ep.RegionID == s.Region() {
+			return &Endpoint{URL: ep.URL, Region: ep.RegionID, Token: c.GetXAuthToken()}, nil
+		}
+	}
+	regions := make([]string, 0, len(urls))
+	for _, region := range urls {
+		regions = append(regions, region)
+	}
+	sort.Strings(regions)
+
+	return nil, fmt.Errorf("%s has endpoints in several regions (%s), pass --region",
+		serviceType, strings.Join(regions, ", "))
+}
+
+// ProjectToken returns a token scoped to the effective project, for services
+// whose endpoint does not come from the catalog.
+func (s *Session) ProjectToken(ctx context.Context) (string, error) {
+	c, err := s.ProjectClient(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	return c.GetXAuthToken(), nil
+}
+
 // ServiceRegions returns the sorted regions where serviceType is available.
 func (s *Session) ServiceRegions(ctx context.Context, serviceType string) ([]string, error) {
 	c, err := s.ProjectClient(ctx)

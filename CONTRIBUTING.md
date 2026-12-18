@@ -25,6 +25,7 @@ internal/cli/            root command, configure, auth, version
 internal/config/         profiles, credentials, precedence resolution
 internal/products/all/   blank imports of all products
 internal/products/mks/   the Managed Kubernetes product
+internal/products/craas/ the Container Registry product
 pkg/product/             product registry: the extension point
 pkg/cmdutil/             Factory: the contract between the core and products
 pkg/auth/                Session: identity token and catalog endpoint lookup
@@ -36,7 +37,9 @@ The core knows nothing about individual products. A product receives a
 `*cmdutil.Factory` and lazily pulls what it needs:
 
 * `f.Session()`: the authenticated session. `ServiceEndpoint(ctx, serviceType, region)`
-  returns the URL and a token; `ServiceRegions` lists the regions where a service is available.
+  returns the URL and a token; `ServiceRegions` lists the regions where a service is available;
+  `GlobalServiceEndpoint(ctx, serviceType)` does the same for a service that is not
+  regional (see `craas`).
 * `f.Printer()`: output in the format selected with `--output`.
 * `f.Confirm`, `f.Progressf`, `f.IO`: user interaction.
 
@@ -90,4 +93,7 @@ selectel-cli/0.1.0 (darwin; arm64; go1.26.12) go-selvpcclient/v5.0.0 gophercloud
 
 The first token is `<client name>/<version>` plus the platform; each SDK
 appends its own name and version. `selectel version` prints both. A new
-product should prepend `f.UserAgent` to its SDK client's User-Agent.
+product should prepend `f.UserAgent` to its SDK client's User-Agent. If the SDK
+does not allow that, give it an `http.Client` that uses `http.DefaultTransport`:
+the CLI prefixes every request sent through it (see `craas`). Add the SDK module
+to `sdkModules` in `internal/build` so that `selectel version` reports it.

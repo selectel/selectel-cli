@@ -58,4 +58,5 @@ jobs:
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
           DEFAULT_AUTH_URL: ${{ vars.DEFAULT_AUTH_URL }}
           DEFAULT_AUTH_REGION: ${{ vars.DEFAULT_AUTH_REGION }}
+          CRAAS_API_URL: ${{ vars.CRAAS_API_URL }}
           CLIENT_NAME: ${{ vars.CLIENT_NAME }}
