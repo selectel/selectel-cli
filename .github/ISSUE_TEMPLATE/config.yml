@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/selectel/selectel-cli/tree/main/docs
+    about: Read the user guides before opening an issue.
+  - name: Contributing guide
+    url: https://github.com/selectel/selectel-cli/blob/main/CONTRIBUTING.md
+    about: Building, architecture, and how to add a product.
