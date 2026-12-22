@@ -83,7 +83,9 @@ func (fc *fakeCloud) handleSecrets(w http.ResponseWriter, r *http.Request) bool 
 
 	switch r.Method + " " + action {
 	case "POST ":
-		return fail(http.StatusConflict, "CONFLICT", "secret already exists")
+		s.description = body.Description // The real API does this too.
+
+		return fail(http.StatusConflict, "CONFLICT", "key already exists")
 	case "GET ":
 		fmt.Fprintf(w, `{"name":%q,"description":%q,"version":%s}`, name, s.description, s.version(s.current, true))
 	case "PUT ":
@@ -195,8 +197,11 @@ func TestSecretsCreate(t *testing.T) {
 	}
 
 	_, _, err = runInput(t, fc, "x", "secrets", "secret", "create", "--name", "db", "--value-file", "-")
-	if err == nil || err.Error() != "secret already exists (CONFLICT)" {
+	if err == nil || !strings.Contains(err.Error(), `"db" already exists`) {
 		t.Errorf("want a readable conflict, got %v", err)
+	}
+	if got := fc.secrets["db"].description; got != "database" {
+		t.Errorf("a failed create changed the description of the existing secret to %q", got)
 	}
 	_, _, err = runInput(t, fc, "", "secrets", "secret", "create", "--name", "empty", "--value-file", "-")
 	if err == nil || !strings.Contains(err.Error(), "empty") {

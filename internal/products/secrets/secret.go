@@ -193,6 +193,12 @@ func newSecretCreateCommand(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			// The API rejects a taken name but still overwrites the description
+			// of the existing secret, so check the name first. If the check
+			// itself fails, e.g. without the right to read, let the API decide.
+			if _, err := c.ListVersions(ctx, name); err == nil {
+				return fmt.Errorf("secret %q already exists; to change its value, run 'selectel secrets version create -s %s'", name, name)
+			}
 			if err := c.Create(ctx, sdk.UserSecret{Key: name, Description: description, Value: value}); err != nil {
 				return apiErr(ctx, err)
 			}

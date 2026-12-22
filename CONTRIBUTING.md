@@ -46,6 +46,7 @@ Requires Go 1.26.12 or newer (see `go.mod`). With the default
 ```bash
 make build                 # ./bin/selectel
 make test                  # unit and end-to-end tests with -race
+make test-live             # tests against the real API, with your credentials
 make golangci-lint         # runs golangci-lint in Docker
 make go-fix                # applies go fix
 make release-snapshot      # builds every release artifact into ./dist
@@ -53,6 +54,10 @@ make release-snapshot      # builds every release artifact into ./dist
 
 Before opening a pull request, make sure `make test` and `make golangci-lint`
 pass and `go mod tidy` leaves no changes. CI runs the same checks.
+
+A new command needs a live test (`TestLive...`, see
+`internal/cli/secrets_live_test.go`): a fake API does not show how the real one
+behaves.
 
 ## Project layout
 
@@ -137,29 +142,16 @@ of `--help`. Declare the identity catalog type as a package constant (like
 
 Users should be able to guess a command of one product from another.
 
-1. **`selectel <product> <resource> <action>`.** Resources are singular nouns.
-   Standard actions are `list` (`ls`), `get` (`describe`, `show`), `create`,
-   `update` and `delete` (`rm`); add another verb only when none of them fits.
-2. **The argument is the object, flags are everything else.** `get`, `update`
-   and `delete` take the object as the argument; `create` takes `--name`. The
-   parent is a required flag: `mks nodegroup list -c <cluster>`,
-   `secrets version list -s <secret>`.
-3. **stdout is for the result, stderr for messages.** Print results with
-   `f.Printer()` and messages with `f.Progressf`. `create` and `update` print
-   the resulting object. In JSON and YAML keep the field names of the API; an
-   empty list is `[]`.
-4. **A document or a value is printed as is.** Commands like
-   `mks cluster kubeconfig` and `secrets secret access` use `f.WriteRaw`,
-   ignore `--output` and have `--file`.
-5. **Reading a stored secret takes a command of its own.** `get` and `list`
-   never show it, whatever the flags are. A value that the API returns only
-   once is printed by the command that creates it (`craas token create`).
-6. **Secrets are not passed as arguments.** Take them from a file or stdin:
-   `--value-file <path|->`.
-7. **Ask before what cannot be undone.** Use `f.Confirm` and `--yes`; without a
-   terminal the command fails instead of guessing.
-8. **Asynchronous operations have `--wait`.** Synchronous ones do not.
-9. **Errors carry the message of the API.** Strip the prefixes the SDK adds to it.
+1. Commands are `selectel <product> <resource> <action>`. The usual actions
+   are `list`, `get`, `create`, `update` and `delete`; add another verb only
+   when none of them fits.
+2. The argument is the object, its parent and options are flags:
+   `mks nodegroup get <nodegroup-id> -c <cluster-id>`. `create` takes `--name`.
+3. Results go to stdout through `f.Printer()`, messages to stderr through
+   `f.Progressf`. JSON and YAML keep the field names of the API.
+4. Actions that cannot be undone ask for confirmation and accept `--yes`.
+5. Asynchronous actions have `--wait`.
+6. Errors show the message of the API.
 
 ## User-Agent
 

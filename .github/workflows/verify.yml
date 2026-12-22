@@ -21,6 +21,37 @@ jobs:
           go-version-file: go.mod
       - run: make test
 
+  # Runs the CLI against the real API. Pull requests from forks have no access
+  # to the secrets, so the job is skipped for them.
+  live-api:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      # NOTE: to update the version, use `make pin-sha-tags`.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - name: Run live tests
+        shell: bash
+        run: make test-live | tee live.log
+        env:
+          OS_AUTH_URL: ${{ vars.DEFAULT_AUTH_URL }}
+          OS_REGION_NAME: ${{ vars.DEFAULT_AUTH_REGION }}
+          OS_DOMAIN_NAME: ${{ secrets.LIVE_OS_DOMAIN_NAME }}
+          OS_USERNAME: ${{ secrets.LIVE_OS_USERNAME }}
+          OS_PASSWORD: ${{ secrets.LIVE_OS_PASSWORD }}
+          INFRA_PROJECT_ID: ${{ secrets.LIVE_PROJECT_ID }}
+      - name: Show the results on the run page
+        if: always()
+        run: |
+          {
+            echo '### Live API tests'
+            echo '```'
+            grep -E -- '--- (PASS|FAIL|SKIP)' live.log || echo 'no results, see the log'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   golangci-lint:
     runs-on: ubuntu-24.04
     steps:

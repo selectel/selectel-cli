@@ -33,6 +33,11 @@ install:
 test:
 	go test -race -timeout=120s ./...
 
+# Runs against the real API with the credentials of the environment or of the
+# active profile. Creates temporary objects and deletes them.
+test-live:
+	SELECTEL_LIVE_TESTS=1 go test -count=1 -timeout=300s -v -run '^TestLive' ./internal/cli
+
 fmt:
 	gofmt -s -w .
 
@@ -63,4 +68,4 @@ pin-sha-tags:
 		-v ${PWD}/.github/workflows:/workflows \
 		mheap/pin-github-action@sha256:1a336147444c5be62b5bade8a7b82d971d138aac3c799f9ad72d0598331210aa .
 
-.PHONY: default build install test fmt golangci-lint go-fix release-check release-snapshot pin-sha-tags
+.PHONY: default build install test test-live fmt golangci-lint go-fix release-check release-snapshot pin-sha-tags
