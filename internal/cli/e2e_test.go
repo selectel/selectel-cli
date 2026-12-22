@@ -28,6 +28,7 @@ type fakeCloud struct {
 	userAgents map[string]string // "METHOD path" -> User-Agent
 	nodegroups []string
 	tasks      []string
+	secrets    map[string]*fakeSecret
 }
 
 func newFakeCloud(t *testing.T) *fakeCloud {
@@ -70,7 +71,8 @@ func (fc *fakeCloud) handle(w http.ResponseWriter, r *http.Request) {
 				{"interface":"public","region":"uz-1","region_id":"uz-1","url":"%[1]s/uz-1/v2"},
 				{"interface":"public","region":"uz-2","region_id":"uz-2","url":"%[1]s/uz-2/v2"}]},
 			{"type":"container-registry","endpoints":[{"interface":"public","region":"ru-1","region_id":"ru-1","url":"%[1]s/cr/api/v1"}]},
-			{"type":"container-registry-v2","endpoints":[{"interface":"public","region":"ru-1","region_id":"ru-1","url":"%[1]s/cr/api/v2"}]}]}}`, u)
+			{"type":"container-registry-v2","endpoints":[{"interface":"public","region":"ru-1","region_id":"ru-1","url":"%[1]s/cr/api/v2"}]},
+			{"type":"secrets-manager","endpoints":[{"interface":"public","region":"ru-1","region_id":"ru-1","url":"%[1]s/sm/"}]}]}}`, u)
 
 		return
 	}
@@ -82,7 +84,7 @@ func (fc *fakeCloud) handle(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 
-	if fc.handleCRaaS(w, r) {
+	if fc.handleProducts(w, r) {
 		return
 	}
 
@@ -137,7 +139,19 @@ func (fc *fakeCloud) handle(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// handleProducts passes the request to the fakes of the products other than
+// MKS and reports whether one of them handled it.
+func (fc *fakeCloud) handleProducts(w http.ResponseWriter, r *http.Request) bool {
+	return fc.handleCRaaS(w, r) || fc.handleSecrets(w, r)
+}
+
 func run(t *testing.T, fc *fakeCloud, args ...string) (string, string, error) {
+	t.Helper()
+
+	return runInput(t, fc, "", args...)
+}
+
+func runInput(t *testing.T, fc *fakeCloud, stdin string, args ...string) (string, string, error) {
 	t.Helper()
 
 	dir := t.TempDir()
@@ -151,7 +165,7 @@ func run(t *testing.T, fc *fakeCloud, args ...string) (string, string, error) {
 	t.Setenv("INFRA_PROJECT_ID", "proj-1")
 
 	var out, errOut bytes.Buffer
-	ios := &cmdutil.IOStreams{In: strings.NewReader(""), Out: &out, ErrOut: &errOut}
+	ios := &cmdutil.IOStreams{In: strings.NewReader(stdin), Out: &out, ErrOut: &errOut}
 	root := NewRootCommand("test", ios)
 	root.SetArgs(args)
 	err := root.ExecuteContext(context.Background())

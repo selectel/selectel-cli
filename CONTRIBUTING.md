@@ -64,6 +64,7 @@ internal/config/         profiles, credentials, precedence resolution
 internal/products/all/   blank imports of all products
 internal/products/mks/   the Managed Kubernetes product
 internal/products/craas/ the Container Registry product
+internal/products/secrets/ the Secrets Manager product
 pkg/product/             product registry: the extension point
 pkg/cmdutil/             Factory: the contract between the core and products
 pkg/auth/                Session: identity token and catalog endpoint lookup
@@ -79,6 +80,7 @@ The core knows nothing about individual products. A product receives a
   `GlobalServiceEndpoint(ctx, serviceType)` does the same for a service that is not
   regional (see `craas`).
 * `f.Printer()`: output in the format selected with `--output`.
+* `f.WriteRaw(file, data)`: a document or a value as is, to stdout or a file.
 * `f.Confirm`, `f.Progressf`, `f.IO`: user interaction.
 
 Nothing is resolved until a command runs, so `--help` and shell completion
@@ -130,6 +132,34 @@ The product gets the global flags (`--profile`, `--region`, `--project-id`,
 `-o`), authentication, output formats and a place in the "Products" section
 of `--help`. Declare the identity catalog type as a package constant (like
 `ServiceType` above), not a literal at call sites.
+
+## Command conventions
+
+Users should be able to guess a command of one product from another.
+
+1. **`selectel <product> <resource> <action>`.** Resources are singular nouns.
+   Standard actions are `list` (`ls`), `get` (`describe`, `show`), `create`,
+   `update` and `delete` (`rm`); add another verb only when none of them fits.
+2. **The argument is the object, flags are everything else.** `get`, `update`
+   and `delete` take the object as the argument; `create` takes `--name`. The
+   parent is a required flag: `mks nodegroup list -c <cluster>`,
+   `secrets version list -s <secret>`.
+3. **stdout is for the result, stderr for messages.** Print results with
+   `f.Printer()` and messages with `f.Progressf`. `create` and `update` print
+   the resulting object. In JSON and YAML keep the field names of the API; an
+   empty list is `[]`.
+4. **A document or a value is printed as is.** Commands like
+   `mks cluster kubeconfig` and `secrets secret access` use `f.WriteRaw`,
+   ignore `--output` and have `--file`.
+5. **Reading a stored secret takes a command of its own.** `get` and `list`
+   never show it, whatever the flags are. A value that the API returns only
+   once is printed by the command that creates it (`craas token create`).
+6. **Secrets are not passed as arguments.** Take them from a file or stdin:
+   `--value-file <path|->`.
+7. **Ask before what cannot be undone.** Use `f.Confirm` and `--yes`; without a
+   terminal the command fails instead of guessing.
+8. **Asynchronous operations have `--wait`.** Synchronous ones do not.
+9. **Errors carry the message of the API.** Strip the prefixes the SDK adds to it.
 
 ## User-Agent
 

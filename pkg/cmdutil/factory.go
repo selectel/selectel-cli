@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/selectel/selectel-cli/pkg/auth"
@@ -53,6 +54,24 @@ type Factory struct {
 // Progressf prints a progress message to stderr, so stdout stays parseable.
 func (f *Factory) Progressf(format string, args ...any) {
 	fmt.Fprintf(f.IO.ErrOut, format+"\n", args...)
+}
+
+// WriteRaw writes data as is, bypassing the printer: to stdout, or to file
+// (created with mode 0600) if it is set. It is for results that are a document
+// or a value of their own, such as a kubeconfig.
+func (f *Factory) WriteRaw(file string, data []byte) error {
+	if file == "" {
+		_, err := f.IO.Out.Write(data)
+
+		return err
+	}
+	// Directories need the x bit; 0700 is owner-only.
+	// nosemgrep: go.lang.correctness.permissions.file_permission.incorrect-default-permission
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		return err
+	}
+
+	return os.WriteFile(file, data, 0o600)
 }
 
 // Confirm asks a yes/no question. With assumeYes it returns true at once.

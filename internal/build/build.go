@@ -52,6 +52,7 @@ var ClientName = ""
 var sdkModules = []string{
 	"github.com/selectel/mks-go/v2",
 	"github.com/selectel/craas-go",
+	"github.com/selectel/secretsmanager-go",
 	"github.com/selectel/go-selvpcclient/v5",
 }
 

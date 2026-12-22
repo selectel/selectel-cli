@@ -14,7 +14,8 @@ A command-line interface for cloud provider products.
 selectel <product> <resource> <action> [flags]
 ```
 
-Supported products: **Managed Kubernetes** (`selectel mks`), **Container Registry** (`selectel craas`).
+Supported products: **Managed Kubernetes** (`selectel mks`), **Container Registry** (`selectel craas`),
+**Secrets Manager** (`selectel secrets`).
 
 ## Quick start
 
@@ -42,5 +43,6 @@ selectel mks cluster list
 * [Configuration](docs/configuration.md): authentication, profiles, environment variables
 * [Managed Kubernetes](docs/mks.md): clusters, node groups, nodes
 * [Container Registry](docs/craas.md): registries, images, docker tokens
+* [Secrets Manager](docs/secrets.md): secrets, versions, reading values in scripts
 * [Contributing](CONTRIBUTING.md): building, architecture, adding a product
 * [Releasing](docs/releasing.md): CI, release process, branded builds

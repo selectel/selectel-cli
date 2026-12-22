@@ -3,8 +3,6 @@ package mks
 import (
 	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -430,20 +428,12 @@ func newClusterKubeconfigCommand(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if file == "" {
-				_, err = f.IO.Out.Write(data)
-
+			if err := f.WriteRaw(file, data); err != nil {
 				return err
 			}
-			// Directories need the x bit; 0700 is owner-only.
-			// nosemgrep: go.lang.correctness.permissions.file_permission.incorrect-default-permission
-			if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
-				return err
+			if file != "" {
+				f.Progressf("Kubeconfig written to %s\nRun: export KUBECONFIG=%s", file, file)
 			}
-			if err := os.WriteFile(file, data, 0o600); err != nil {
-				return err
-			}
-			f.Progressf("Kubeconfig written to %s\nRun: export KUBECONFIG=%s", file, file)
 
 			return nil
 		},
