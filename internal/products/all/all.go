@@ -9,4 +9,6 @@ import (
 	_ "github.com/selectel/selectel-cli/internal/products/craas"
 	// Registers the managed Kubernetes product.
 	_ "github.com/selectel/selectel-cli/internal/products/mks"
+	// Registers the Secrets Manager product.
+	_ "github.com/selectel/selectel-cli/internal/products/secrets"
 )

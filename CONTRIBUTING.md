@@ -46,6 +46,7 @@ Requires Go 1.26.12 or newer (see `go.mod`). With the default
 ```bash
 make build                 # ./bin/selectel
 make test                  # unit and end-to-end tests with -race
+make test-live             # tests against the real API, with your credentials
 make golangci-lint         # runs golangci-lint in Docker
 make go-fix                # applies go fix
 make release-snapshot      # builds every release artifact into ./dist
@@ -53,6 +54,10 @@ make release-snapshot      # builds every release artifact into ./dist
 
 Before opening a pull request, make sure `make test` and `make golangci-lint`
 pass and `go mod tidy` leaves no changes. CI runs the same checks.
+
+A new command needs a live test (`TestLive...`, see
+`internal/cli/secrets_live_test.go`): a fake API does not show how the real one
+behaves.
 
 ## Project layout
 
@@ -64,6 +69,7 @@ internal/config/         profiles, credentials, precedence resolution
 internal/products/all/   blank imports of all products
 internal/products/mks/   the Managed Kubernetes product
 internal/products/craas/ the Container Registry product
+internal/products/secrets/ the Secrets Manager product
 pkg/product/             product registry: the extension point
 pkg/cmdutil/             Factory: the contract between the core and products
 pkg/auth/                Session: identity token and catalog endpoint lookup
@@ -79,6 +85,7 @@ The core knows nothing about individual products. A product receives a
   `GlobalServiceEndpoint(ctx, serviceType)` does the same for a service that is not
   regional (see `craas`).
 * `f.Printer()`: output in the format selected with `--output`.
+* `f.WriteRaw(file, data)`: a document or a value as is, to stdout or a file.
 * `f.Confirm`, `f.Progressf`, `f.IO`: user interaction.
 
 Nothing is resolved until a command runs, so `--help` and shell completion
@@ -130,6 +137,21 @@ The product gets the global flags (`--profile`, `--region`, `--project-id`,
 `-o`), authentication, output formats and a place in the "Products" section
 of `--help`. Declare the identity catalog type as a package constant (like
 `ServiceType` above), not a literal at call sites.
+
+## Command conventions
+
+Users should be able to guess a command of one product from another.
+
+1. Commands are `selectel <product> <resource> <action>`. The usual actions
+   are `list`, `get`, `create`, `update` and `delete`; add another verb only
+   when none of them fits.
+2. The argument is the object, its parent and options are flags:
+   `mks nodegroup get <nodegroup-id> -c <cluster-id>`. `create` takes `--name`.
+3. Results go to stdout through `f.Printer()`, messages to stderr through
+   `f.Progressf`. JSON and YAML keep the field names of the API.
+4. Actions that cannot be undone ask for confirmation and accept `--yes`.
+5. Asynchronous actions have `--wait`.
+6. Errors show the message of the API.
 
 ## User-Agent
 

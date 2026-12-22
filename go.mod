@@ -6,6 +6,7 @@ require (
 	github.com/selectel/craas-go v0.4.2
 	github.com/selectel/go-selvpcclient/v5 v5.0.0
 	github.com/selectel/mks-go/v2 v2.1.1
+	github.com/selectel/secretsmanager-go v0.4.0
 	github.com/spf13/cobra v1.10.2
 	golang.org/x/term v0.49.0
 	gopkg.in/yaml.v3 v3.0.1
